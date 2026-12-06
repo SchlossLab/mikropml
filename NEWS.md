@@ -1,5 +1,7 @@
 # development version
 
+- The `xgbTree` integration test now runs on all CI platforms, using a small, single-threaded model and within-platform reproducibility checks instead of platform-specific stored results.
+
 - `yardstick` >= 1.5.0 is now required for consistent multiclass performance metrics across platforms. Undefined class-level positive predictive values are now excluded from macro averages.
 
 - `caret` >= 7.1.0 is now required. (#373, @topepo)

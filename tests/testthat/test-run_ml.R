@@ -297,28 +297,60 @@ test_that("run_ml works for svmRadial", {
 })
 
 test_that("run_ml works for xgbTree", {
-  # xgbTree <= 1.7 is required: https://github.com/SchlossLab/mikropml/issues/362
-  # compareVersion returns -1 if lhs is less than rhs.
-  skip_if_not(
-    compareVersion(installed.packages()['xgboost', 'Version'], '1.8') == -1
-  )
   skip_on_cran()
-  skip_on_ci()
-  skip_on_os(c("linux", "windows")) # bug in xgboost package: https://discuss.xgboost.ai/t/colsample-by-tree-leads-to-not-reproducible-model-across-machines-mac-os-windows/1709
-  expect_equal_ml_results(
-    mikropml::run_ml(
-      otu_mini_bin,
-      "xgbTree",
-      outcome_colname = "dx",
-      find_feature_importance = FALSE,
-      seed = 2019,
-      cv_times = 2
-    ),
-    otu_mini_bin_results_xgbTree,
-    tolerance = 1e-3
-  ) %>%
-    suppressWarnings() %>%
-    suppressMessages()
+  hyperparameters <- list(
+    nrounds = 10,
+    gamma = 0,
+    eta = 0.1,
+    max_depth = 2,
+    colsample_bytree = 0.8,
+    min_child_weight = 1,
+    subsample = 0.8,
+    lambda = 1,
+    alpha = 0
+  )
+  run_xgb <- function() {
+    suppressMessages(
+      mikropml::run_ml(
+        otu_mini_bin,
+        "xgbTree",
+        outcome_colname = "dx",
+        hyperparameters = hyperparameters,
+        find_feature_importance = FALSE,
+        seed = 2019,
+        kfold = 2,
+        cv_times = 1,
+        nthread = 1
+      )
+    )
+  }
+
+  expect_warning(results <- run_xgb(), NA)
+  expect_s3_class(results$trained_model$finalModel, "xgb.Booster")
+  expect_equal(results$trained_model$method, "xgbTree")
+  expect_equal(
+    as.list(results$trained_model$bestTune[, names(hyperparameters)]),
+    hyperparameters
+  )
+  expect_equal(results$test_data, otu_mini_bin_results_xgbTree$test_data)
+  expect_equal(results$performance$method, "xgbTree")
+  expect_equal(results$performance$seed, 2019)
+
+  probabilities <- predict(
+    results$trained_model,
+    newdata = results$test_data,
+    type = "prob"
+  )
+  expect_named(probabilities, sort(unique(otu_mini_bin$dx)))
+  expect_equal(nrow(probabilities), nrow(results$test_data))
+  expect_true(all(is.finite(as.matrix(probabilities))))
+  expect_true(all(probabilities >= 0 & probabilities <= 1))
+  expect_equal(unname(rowSums(probabilities)), rep(1, nrow(probabilities)))
+
+  auc <- unlist(results$performance[c("AUC", "cv_metric_AUC")])
+  expect_true(all(is.finite(auc)))
+  expect_true(all(auc >= 0 & auc <= 1))
+  expect_warning(expect_equal_ml_results(results, run_xgb()), NA)
 })
 
 test_that("run_ml works for rpart2", {
