@@ -55,7 +55,8 @@ Imports:
     tidyselect,
     TreeSummarizedExperiment,
     utils,
-    xgboost (>= 3.0.0)
+    xgboost (>= 3.0.0),
+    yardstick (>= 1.5.0)
 Suggests:
     assertthat,
     doFuture,

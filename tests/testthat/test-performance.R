@@ -55,6 +55,17 @@ test_that("calc_perf_metrics works", {
   )
 })
 
+test_that("calc_perf_metrics handles missing predicted classes", {
+  performance <- calc_perf_metrics(
+    otu_mini_multi_results_glmnet$test_data,
+    otu_mini_multi_results_glmnet$trained_model,
+    "dx",
+    caret::multiClassSummary,
+    class_probs = TRUE
+  )
+  expect_equal(performance[["Mean_Pos_Pred_Value"]], 0.558673469387756)
+})
+
 test_that("get_performance_tbl works", {
   set.seed(2019)
   expect_equal(

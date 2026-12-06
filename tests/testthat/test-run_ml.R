@@ -394,6 +394,7 @@ test_that("run_ml works for multiclass outcome", {
     otu_mini_multi_results_glmnet
   ) %>%
     expect_message("Using 'dx' as the outcome column") %>%
+    expect_warning(NA) %>%
     suppressMessages()
 })
 
@@ -539,5 +540,6 @@ test_that("run_ml works with TreeSummarizedExperiment", {
     ),
     otu_mini_multi_results_glmnet
   ) %>%
+    expect_warning(NA) %>%
     suppressMessages()
 })

@@ -36,6 +36,7 @@ utils::globalVariables(c("."))
 #' @importFrom randomForest getTree
 #' @importFrom rpart rpart
 #' @importFrom xgboost xgboost
+#' @importFrom yardstick ppv_vec
 #'
 #' @importFrom tidyselect all_of
 #' @importFrom utils type.convert getFromNamespace globalVariables
