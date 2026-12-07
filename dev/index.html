@@ -101,15 +101,10 @@
 <p>A container with mikropml and all of its dependencies is available in the <a href="https://github.com/SchlossLab/mikropml/pkgs/container/mikropml" class="external-link">GitHub container registry</a>. You can pull it with your preferred container engine such as docker, podman, or singularity/apptainer: <a href="https://github.com/SchlossLab/mikropml/pkgs/container/mikropml" class="external-link"> <img src="https://github.com/SchlossLab/mikropml/actions/workflows/build-docker.yml/badge.svg" align="right"></a></p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="ex">docker</span> pull ghcr.io/schlosslab/mikropml:latest</span></code></pre></div>
 <div class="section level3">
-<h3 id="warning-xgboost-error">⚠️ xgboost error<a class="anchor" aria-label="anchor" href="#warning-xgboost-error"></a>
-</h3>
-<p>There is a bug in later versions of xgboost with caret. You will need to downgrade your xgboost version to &lt;= 1.7 if you wish to use xgbTree. See <a href="https://github.com/SchlossLab/mikropml/issues/362" class="external-link">#362</a> for more details.</p>
-</div>
-<div class="section level3">
 <h3 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>
 </h3>
 <ul>
-<li>Imports: caret, dplyr, e1071, glmnet, kernlab, methods, MLmetrics, randomForest, rlang, rpart, S4Vectors, SingleCellExperiment, stats, SummarizedExperiment, tidyselect, TreeSummarizedExperiment, utils, xgboost</li>
+<li>Imports: caret (&gt;= 7.1.0), dplyr, e1071, glmnet, kernlab, methods, MLmetrics, randomForest, rlang, rpart, S4Vectors, SingleCellExperiment, stats, SummarizedExperiment, tidyselect, TreeSummarizedExperiment, utils, xgboost (&gt;= 3.0.0), yardstick (&gt;= 1.5.0)</li>
 <li>Suggests: assertthat, doFuture, forcats, foreach, furrr, future, future.apply, ggplot2, knitr, progress, progressr, purrr, rmarkdown, roxygen2, rsample, styler, testthat, tidyr, usethis</li>
 </ul>
 </div>

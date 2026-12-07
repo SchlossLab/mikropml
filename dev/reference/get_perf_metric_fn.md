@@ -33,7 +33,7 @@ get_perf_metric_fn("continuous")
 #>     }
 #>     postResample(data[, "pred"], data[, "obs"])
 #> }
-#> <bytecode: 0x60a397055b20>
+#> <bytecode: 0x5f83af13f350>
 #> <environment: namespace:caret>
 get_perf_metric_fn("binary")
 #> function (data, lev = NULL, model = NULL) 
@@ -91,7 +91,7 @@ get_perf_metric_fn("binary")
 #>     stats[is.nan(stats)] <- NA
 #>     stats
 #> }
-#> <bytecode: 0x60a38e06c410>
+#> <bytecode: 0x5f8392d9ca38>
 #> <environment: namespace:caret>
 get_perf_metric_fn("multiclass")
 #> function (data, lev = NULL, model = NULL) 
@@ -149,6 +149,6 @@ get_perf_metric_fn("multiclass")
 #>     stats[is.nan(stats)] <- NA
 #>     stats
 #> }
-#> <bytecode: 0x60a38e06c410>
+#> <bytecode: 0x5f8392d9ca38>
 #> <environment: namespace:caret>
 ```
