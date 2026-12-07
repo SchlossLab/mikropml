@@ -48,7 +48,7 @@ importFrom(SingleCellExperiment,
   altExpNames
 )
 importFrom(SummarizedExperiment,
-  `assay<-`,
+  "assay<-",
   assay,
   assayNames,
   colData
@@ -81,3 +81,4 @@ importFrom(utils,
   type.convert
 )
 importFrom(xgboost,xgboost)
+importFrom(yardstick,ppv_vec)
