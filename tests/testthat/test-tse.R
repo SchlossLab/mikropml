@@ -1,10 +1,3 @@
-skip_if_no_bioc <- function() {
-  skip_if_not_installed("TreeSummarizedExperiment")
-  skip_if_not_installed("SummarizedExperiment")
-  skip_if_not_installed("SingleCellExperiment")
-  skip_if_not_installed("S4Vectors")
-}
-
 test_that("check_tse_packages errors with install instructions", {
   local_mocked_bindings(
     check_packages_installed = function(...) {
@@ -16,12 +9,12 @@ test_that("check_tse_packages errors with install instructions", {
 })
 
 test_that("check_tse_packages passes when packages are installed", {
-  skip_if_no_bioc()
+  skip_if_not_installed("TreeSummarizedExperiment")
   expect_true(check_tse_packages())
 })
 
 test_that("tse_to_df validates its inputs", {
-  skip_if_no_bioc()
+  skip_if_not_installed("TreeSummarizedExperiment")
   tse <- TreeSummarizedExperiment::makeTSE(nrow = 20, ncol = 10)
   SummarizedExperiment::assayNames(tse) <- "my_assay"
   tse_to_df_args <- function(...) {
@@ -42,7 +35,7 @@ test_that("tse_to_df validates its inputs", {
 })
 
 test_that("tse_to_df uses the selected altExp", {
-  skip_if_no_bioc()
+  skip_if_not_installed("TreeSummarizedExperiment")
   tse <- TreeSummarizedExperiment::makeTSE(nrow = 20, ncol = 10)
   alt <- TreeSummarizedExperiment::makeTSE(nrow = 5, ncol = 10)
   SummarizedExperiment::assayNames(alt) <- "alt_assay"
@@ -59,7 +52,7 @@ test_that("tse_to_df uses the selected altExp", {
 })
 
 test_that("add_data_to_se removes samples with missing outcomes", {
-  skip_if_no_bioc()
+  skip_if_not_installed("TreeSummarizedExperiment")
   tse <- TreeSummarizedExperiment::makeTSE(nrow = 100, ncol = 50)
   SummarizedExperiment::assayNames(tse) <- "my_assay"
   tse[["group"]][1] <- NA
