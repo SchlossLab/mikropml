@@ -2,23 +2,9 @@
 % Please edit documentation in R/preprocess.R
 \name{preprocess_data}
 \alias{preprocess_data}
-\alias{preprocess_data,TreeSummarizedExperiment-method}
-\alias{preprocess_data,ANY-method}
 \title{Preprocess data prior to running machine learning}
 \usage{
-preprocess_data(dataset, ...)
-
-\S4method{preprocess_data}{TreeSummarizedExperiment}(
-  dataset,
-  outcome_colname,
-  assay.type = "counts",
-  col.var = NULL,
-  altexp = NULL,
-  name = "preprocessed",
-  ...
-)
-
-\S4method{preprocess_data}{ANY}(
+preprocess_data(
   dataset,
   outcome_colname,
   method = c("center", "scale"),
@@ -29,6 +15,10 @@ preprocess_data(dataset, ...)
   to_numeric = TRUE,
   group_neg_corr = TRUE,
   prefilter_threshold = 1,
+  assay.type = "counts",
+  col.var = NULL,
+  altexp = NULL,
+  name = "preprocessed",
   ...
 )
 }
@@ -37,27 +27,8 @@ preprocess_data(dataset, ...)
 features. Alternatively, the input can be in \code{TreeSummarizedExperiment}
 format.}
 
-\item{...}{All additional arguments are passed on to \code{caret::train()}, such
-as case weights via the \code{weights} argument or \code{ntree} for \code{rf} models. See
-the \code{caret::train()} docs for more details.}
-
 \item{outcome_colname}{Column name as a string of the outcome variable
 (default \code{NULL}; the first column will be chosen automatically).}
-
-\item{assay.type}{The name of assay from \code{dataset} when the object is in
-\code{TreeSummarizedExperiment} format. This assay is used as an input.}
-
-\item{col.var}{The name of sample matdata variables from \code{colData} slot of
-\code{dataset} when the object is in \code{TreeSummarizedExperiment} format. These
-variables are used as predictors.}
-
-\item{altexp}{The name of alternative experiment (\code{altExp}) from \code{dataset}
-when the object is in \code{TreeSummarizedExperiment} format. This can be used
-to select an experiment for the input.}
-
-\item{name}{Name of results used when the input is
-\code{TreeSummarizedExperiment}. This same name is used for \code{assay} and
-\code{altExp}.}
 
 \item{method}{Methods to preprocess the data, described in
 \code{\link[caret:preProcess]{caret::preProcess()}} (default: \code{c("center","scale")}, use \code{NULL} for
@@ -84,6 +55,25 @@ together (e.g. c(0,1) and c(1,0)).}
 values in N rows or fewer (default: 1). Set this to -1 to keep all columns
 at this step. This step will also be skipped if \code{to_numeric} is set to
 \code{FALSE}.}
+
+\item{assay.type}{The name of assay from \code{dataset} when the object is in
+\code{TreeSummarizedExperiment} format. This assay is used as an input.}
+
+\item{col.var}{The name of sample matdata variables from \code{colData} slot of
+\code{dataset} when the object is in \code{TreeSummarizedExperiment} format. These
+variables are used as predictors.}
+
+\item{altexp}{The name of alternative experiment (\code{altExp}) from \code{dataset}
+when the object is in \code{TreeSummarizedExperiment} format. This can be used
+to select an experiment for the input.}
+
+\item{name}{Name of results used when the input is
+\code{TreeSummarizedExperiment}. This same name is used for \code{assay} and
+\code{altExp}.}
+
+\item{...}{All additional arguments are passed on to \code{caret::train()}, such
+as case weights via the \code{weights} argument or \code{ntree} for \code{rf} models. See
+the \code{caret::train()} docs for more details.}
 }
 \value{
 Named list including:
@@ -104,6 +94,29 @@ and estimated time to completion can be displayed.
 \description{
 Function to preprocess your data for input into \code{\link[=run_ml]{run_ml()}}.
 }
+\section{TreeSummarizedExperiment input}{
+
+
+Support for \code{TreeSummarizedExperiment} input is optional and requires the
+Bioconductor packages \code{TreeSummarizedExperiment}, \code{SummarizedExperiment},
+\code{SingleCellExperiment}, and \code{S4Vectors}, which are not installed with
+mikropml. Install them from R:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{install.packages("BiocManager")
+BiocManager::install(c("TreeSummarizedExperiment", "SummarizedExperiment",
+  "SingleCellExperiment", "S4Vectors"))
+}\if{html}{\out{</div>}}
+
+or from a terminal with conda/mamba:
+
+\if{html}{\out{<div class="sourceCode sh">}}\preformatted{mamba install -c conda-forge -c bioconda \\
+  bioconductor-treesummarizedexperiment \\
+  bioconductor-summarizedexperiment \\
+  bioconductor-singlecellexperiment \\
+  bioconductor-s4vectors
+}\if{html}{\out{</div>}}
+}
+
 \section{More details}{
 
 

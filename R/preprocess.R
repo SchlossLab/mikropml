@@ -23,6 +23,29 @@
 #'   `TreeSummarizedExperiment`. This same name is used for `assay` and
 #'   `altExp`.
 #'
+#' @section TreeSummarizedExperiment input:
+#'
+#' Support for `TreeSummarizedExperiment` input is optional and requires the
+#' Bioconductor packages `TreeSummarizedExperiment`, `SummarizedExperiment`,
+#' `SingleCellExperiment`, and `S4Vectors`, which are not installed with
+#' mikropml. Install them from R:
+#'
+#' ```r
+#' install.packages("BiocManager")
+#' BiocManager::install(c("TreeSummarizedExperiment", "SummarizedExperiment",
+#'   "SingleCellExperiment", "S4Vectors"))
+#' ```
+#'
+#' or from a terminal with conda/mamba:
+#'
+#' ```sh
+#' mamba install -c conda-forge -c bioconda \
+#'   bioconductor-treesummarizedexperiment \
+#'   bioconductor-summarizedexperiment \
+#'   bioconductor-singlecellexperiment \
+#'   bioconductor-s4vectors
+#' ```
+#'
 #' @return
 #'
 #' Named list including:
@@ -83,231 +106,122 @@
 #' tse
 #' }
 #'
-#' @rdname preprocess_data
 #' @export
-methods::setGeneric(
-  "preprocess_data",
-  signature = "dataset",
-  function(dataset, ...) {
-    standardGeneric("preprocess_data")
-  }
-)
-
-#' @rdname preprocess_data
-#' @export
-#' @importFrom SummarizedExperiment assayNames assay colData
-#' @importFrom SingleCellExperiment altExpNames altExp
-methods::setMethod(
-  "preprocess_data",
-  signature = c(dataset = "TreeSummarizedExperiment"),
-  function(
-    dataset,
-    outcome_colname,
-    assay.type = "counts",
-    col.var = NULL,
-    altexp = NULL,
-    name = "preprocessed",
-    ...
-  ) {
-    if (
-      !(is.null(altexp) ||
-        (is.character(altexp) &&
-          length(altexp) == 1L &&
-          altexp %in% altExpNames(dataset)))
-    ) {
-      stop(
-        "'altexp' must be NULL or specify alternative experiment from ",
-        "altExpNames(x).",
-        call. = FALSE
-      )
-    }
-    if (!is.null(altexp)) {
-      dataset <- altExp(dataset, altexp)
-    }
-    if (
-      !(is.character(assay.type) &&
-        length(assay.type) == 1L &&
-        assay.type %in% assayNames(dataset))
-    ) {
-      stop("'assay.type' must specify assay from assayNames(x).", call. = FALSE)
-    }
-    if (
-      !(is.character(outcome_colname) &&
-        length(outcome_colname) == 1L &&
-        outcome_colname %in% colnames(colData(dataset)))
-    ) {
-      stop(
-        "'outcome_colname' must specify column from colData(x).",
-        call. = FALSE
-      )
-    }
-    if (
-      !(is.null(col.var) ||
-        (is.character(col.var) && all(col.var %in% colnames(colData(dataset)))))
-    ) {
-      stop(
-        "'col.var' must be NULL or specify columns from colData(x).",
-        call. = FALSE
-      )
-    }
+preprocess_data <- function(
+  dataset,
+  outcome_colname,
+  method = c("center", "scale"),
+  remove_var = "nzv",
+  collapse_corr_feats = TRUE,
+  corr_method = "spearman",
+  corr_thresh = 1,
+  to_numeric = TRUE,
+  group_neg_corr = TRUE,
+  prefilter_threshold = 1,
+  assay.type = "counts",
+  col.var = NULL,
+  altexp = NULL,
+  name = "preprocessed",
+  ...
+) {
+  if (is_tse(dataset)) {
+    inp <- tse_to_df(dataset, outcome_colname, assay.type, col.var, altexp)
+    res <- preprocess_data(
+      dataset = inp$df,
+      outcome_colname = outcome_colname,
+      method = method,
+      remove_var = remove_var,
+      collapse_corr_feats = collapse_corr_feats,
+      corr_method = corr_method,
+      corr_thresh = corr_thresh,
+      to_numeric = to_numeric,
+      group_neg_corr = group_neg_corr,
+      prefilter_threshold = prefilter_threshold,
+      ...
+    )
     if (!(is.character(name) && length(name) == 1L)) {
       stop("'name' must be single character value.", call. = FALSE)
     }
-    # Get assay and specified columns
-    mat <- assay(dataset, assay.type) |> t()
-    col <- colData(dataset)[, c(outcome_colname, col.var), drop = FALSE]
-    df <- cbind(mat, col) |> as.data.frame()
-    # Preprocess data
-    res <- preprocess_data(dataset = df, outcome_colname = outcome_colname, ...)
-    # Add data back to SE
-    dataset <- add_data_to_se(dataset, res, outcome_colname, name)
-    return(dataset)
+    return(add_data_to_se(dataset, res, outcome_colname, name))
   }
-)
-
-#' @importFrom SummarizedExperiment assay `assay<-`
-#' @importFrom TreeSummarizedExperiment TreeSummarizedExperiment
-#' @importFrom SingleCellExperiment altExp<-
-#' @importFrom stats setNames
-add_data_to_se <- function(tse, res, outcome_colname, name) {
-  # Remove samples if the outcome value was missing
-  if (nrow(res[[1L]]) != ncol(tse)) {
-    tse <- tse[, !is.na(tse[[outcome_colname]])]
+  progbar <- NULL
+  if (isTRUE(check_packages_installed("progressr"))) {
+    progbar <- progressr::progressor(steps = 20, message = "preprocessing")
   }
-  # Get assay data
-  mat <- res[[1]]
-  mat <- mat[, !colnames(mat) %in% outcome_colname, drop = FALSE] |> t()
-  # If the features do not match, add preprocessed data to altExp
-  if (length(setdiff(rownames(mat), rownames(tse))) > 0L) {
-    message("Adding preprocessed data to altExp(dataset, '", name, "').")
-    # Create new TreeSE
-    assays <- setNames(S4Vectors::SimpleList(mat), name)
-    # If features were grouped, we add the grouping info to rowData
-    rd <- NULL
-    if (!is.null(res[[2]])) {
-      rd <- res[[2]]
-      rd <- rd[match(rownames(mat), names(rd))]
-      rd <- rd |> I() |> S4Vectors::DataFrame()
-      colnames(rd) <- names(res)[[2]]
-      rownames(rd) <- rownames(mat)
-    }
-    # Create TreeSE
-    tse_add <- TreeSummarizedExperiment(
-      assays = assays,
-      colData = colData(tse),
-      rowData = rd
-    )
-    # Add info on removed features to metadata
-    S4Vectors::metadata(tse_add)[["removed_feats"]] <- res[["removed_feats"]]
-    # Add new TreeSE to altExp of old one
-    altExp(tse, name) <- tse_add
-  } else {
-    # If all features match, we can add the matrix back to original TreeSE as
-    # new assay
-    mat <- mat[rownames(tse), , drop = FALSE]
-    assay(tse, name, withDimnames = FALSE) <- mat
-    S4Vectors::metadata(tse)[["removed_feats"]] <- res[["removed_feats"]]
+
+  check_dataset(dataset)
+  check_outcome_column(dataset, outcome_colname, check_values = FALSE)
+  check_remove_var(remove_var)
+  pbtick(progbar)
+  dataset[[outcome_colname]] <- replace_spaces(dataset[[outcome_colname]])
+  dataset <- rm_missing_outcome(dataset, outcome_colname)
+  split_dat <- split_outcome_features(dataset, outcome_colname)
+
+  features <- split_dat$features
+  removed_feats <- character(0)
+  if (to_numeric) {
+    feats <- change_to_num(features) %>%
+      remove_singleton_columns(threshold = prefilter_threshold)
+    removed_feats <- feats$removed_feats
+    features <- feats$dat
   }
-  return(tse)
-}
+  pbtick(progbar)
 
-#' @rdname preprocess_data
-#' @export
-methods::setMethod(
-  "preprocess_data",
-  signature = c(dataset = "ANY"),
-  function(
-    dataset,
-    outcome_colname,
-    method = c("center", "scale"),
-    remove_var = "nzv",
-    collapse_corr_feats = TRUE,
-    corr_method = "spearman",
-    corr_thresh = 1,
-    to_numeric = TRUE,
-    group_neg_corr = TRUE,
-    prefilter_threshold = 1,
-    ...
-  ) {
-    progbar <- NULL
-    if (isTRUE(check_packages_installed("progressr"))) {
-      progbar <- progressr::progressor(steps = 20, message = "preprocessing")
-    }
+  nv_feats <- process_novar_feats(features, progbar = progbar)
+  pbtick(progbar)
+  split_feats <- process_cat_feats(nv_feats$var_feats, progbar = progbar)
+  pbtick(progbar)
+  cont_feats <- process_cont_feats(split_feats$cont_feats, method)
+  pbtick(progbar)
 
-    check_dataset(dataset)
-    check_outcome_column(dataset, outcome_colname, check_values = FALSE)
-    check_remove_var(remove_var)
-    pbtick(progbar)
-    dataset[[outcome_colname]] <- replace_spaces(dataset[[outcome_colname]])
-    dataset <- rm_missing_outcome(dataset, outcome_colname)
-    split_dat <- split_outcome_features(dataset, outcome_colname)
+  # combine all processed features
+  processed_feats <- dplyr::bind_cols(
+    cont_feats$transformed_cont,
+    split_feats$cat_feats,
+    nv_feats$novar_feats
+  )
+  pbtick(progbar)
 
-    features <- split_dat$features
-    removed_feats <- character(0)
-    if (to_numeric) {
-      feats <- change_to_num(features) %>%
-        remove_singleton_columns(threshold = prefilter_threshold)
-      removed_feats <- feats$removed_feats
-      features <- feats$dat
-    }
-    pbtick(progbar)
+  # remove features with (near-)zero variance
+  feats <- get_caret_processed_df(processed_feats, remove_var)
+  processed_feats <- feats$processed
+  removed_feats <- c(removed_feats, cont_feats$removed_cont, feats$removed)
+  pbtick(progbar)
 
-    nv_feats <- process_novar_feats(features, progbar = progbar)
-    pbtick(progbar)
-    split_feats <- process_cat_feats(nv_feats$var_feats, progbar = progbar)
-    pbtick(progbar)
-    cont_feats <- process_cont_feats(split_feats$cont_feats, method)
-    pbtick(progbar)
-
-    # combine all processed features
-    processed_feats <- dplyr::bind_cols(
-      cont_feats$transformed_cont,
-      split_feats$cat_feats,
-      nv_feats$novar_feats
-    )
-    pbtick(progbar)
-
-    # remove features with (near-)zero variance
-    feats <- get_caret_processed_df(processed_feats, remove_var)
-    processed_feats <- feats$processed
-    removed_feats <- c(removed_feats, cont_feats$removed_cont, feats$removed)
-    pbtick(progbar)
-
-    # remove perfectly correlated features
-    grp_feats <- NULL
-    if (collapse_corr_feats) {
-      if (is.null(remove_var)) {
-        message(
-          "Removing features with zero variance prior to collapsing correlated features."
-        )
-        feats <- get_caret_processed_df(processed_feats, "zv")
-        processed_feats <- feats$processed
-        removed_feats <- c(removed_feats, feats$removed)
-        pbtick(progbar)
-      }
-      feats_and_grps <- collapse_correlated_features(
-        processed_feats,
-        corr_method = corr_method,
-        corr_thresh = corr_thresh,
-        group_neg_corr,
-        progbar = progbar
+  # remove perfectly correlated features
+  grp_feats <- NULL
+  if (collapse_corr_feats) {
+    if (is.null(remove_var)) {
+      message(
+        "Removing features with zero variance prior to collapsing correlated features."
       )
-      processed_feats <- feats_and_grps$features
-      grp_feats <- feats_and_grps$grp_feats
+      feats <- get_caret_processed_df(processed_feats, "zv")
+      processed_feats <- feats$processed
+      removed_feats <- c(removed_feats, feats$removed)
+      pbtick(progbar)
     }
-    pbtick(progbar)
-
-    # combine outcome and features
-    dat_transformed <- dplyr::bind_cols(split_dat$outcome, processed_feats) %>%
-      dplyr::as_tibble()
-
-    return(list(
-      dat_transformed = dat_transformed,
-      grp_feats = grp_feats,
-      removed_feats = removed_feats
-    ))
+    feats_and_grps <- collapse_correlated_features(
+      processed_feats,
+      corr_method = corr_method,
+      corr_thresh = corr_thresh,
+      group_neg_corr,
+      progbar = progbar
+    )
+    processed_feats <- feats_and_grps$features
+    grp_feats <- feats_and_grps$grp_feats
   }
-)
+  pbtick(progbar)
+
+  # combine outcome and features
+  dat_transformed <- dplyr::bind_cols(split_dat$outcome, processed_feats) %>%
+    dplyr::as_tibble()
+
+  return(list(
+    dat_transformed = dat_transformed,
+    grp_feats = grp_feats,
+    removed_feats = removed_feats
+  ))
+}
 
 #' Remove missing outcome values
 #'

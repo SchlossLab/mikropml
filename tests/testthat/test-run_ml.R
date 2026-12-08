@@ -546,6 +546,10 @@ test_that("models use case weights when provided", {
 
 test_that("run_ml works with TreeSummarizedExperiment", {
   skip_on_cran()
+  skip_if_not_installed("TreeSummarizedExperiment")
+  skip_if_not_installed("SummarizedExperiment")
+  skip_if_not_installed("SingleCellExperiment")
+  skip_if_not_installed("S4Vectors")
   # Create TreeSummarizedExperimetn dataset
   library(TreeSummarizedExperiment)
   assay <- otu_mini_multi[,
@@ -572,4 +576,23 @@ test_that("run_ml works with TreeSummarizedExperiment", {
     otu_mini_multi_results_glmnet
   ) %>%
     suppressMessages()
+})
+
+test_that("TreeSE input errors informatively without Bioconductor pkgs", {
+  skip_if(
+    all(vapply(
+      c(
+        "S4Vectors",
+        "SingleCellExperiment",
+        "SummarizedExperiment",
+        "TreeSummarizedExperiment"
+      ),
+      requireNamespace,
+      logical(1),
+      quietly = TRUE
+    )),
+    "Bioconductor packages are installed"
+  )
+  fake <- structure(list(), class = "TreeSummarizedExperiment")
+  expect_error(run_ml(fake, "glmnet", outcome_colname = "dx"), "bioconda")
 })

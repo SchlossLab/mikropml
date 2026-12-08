@@ -52,10 +52,13 @@ install.packages('mikropml')
 or from [r-universe](https://schlosslab.r-universe.dev/mikropml):
 
 ```{r install_universe, eval = FALSE}
-install.packages('mikropml', repos = c('https://schlosslab.r-universe.dev',
-                                       'https://cloud.r-project.org',
-                                       'https://bioc.r-universe.dev'
-                                       )
+install.packages(
+  'mikropml',
+  repos = c(
+    'https://schlosslab.r-universe.dev',
+    'https://cloud.r-project.org',
+    'https://bioc.r-universe.dev'
+  )
 )
 ```
 
@@ -65,6 +68,10 @@ or install the development version from
 ```{r install_github, eval = FALSE}
 # install.packages("remotes")
 remotes::install_github("SchlossLab/mikropml")
+
+# or also install the optional Suggests packages, including the Bioconductor
+# packages for TreeSummarizedExperiment support
+remotes::install_github("SchlossLab/mikropml", dependencies = TRUE)
 ```
 
 or install from a terminal using
@@ -76,7 +83,35 @@ or [mamba](https://mamba.readthedocs.io/en/latest/):
 mamba install -c conda-forge r-mikropml
 ```
 
-A container with mikropml and all of its dependencies is available in the
+### Optional: `TreeSummarizedExperiment` support
+
+mikropml can take `TreeSummarizedExperiment` input, which requires the
+Bioconductor packages `TreeSummarizedExperiment`, `SummarizedExperiment`,
+`SingleCellExperiment`, and `S4Vectors`. These are optional and are not
+installed with mikropml. Install them from R:
+
+```{r install_bioc, eval = FALSE}
+install.packages("BiocManager")
+BiocManager::install(c(
+  "TreeSummarizedExperiment",
+  "SummarizedExperiment",
+  "SingleCellExperiment",
+  "S4Vectors"
+))
+```
+
+or with conda/mamba from the bioconda channel:
+
+```{bash conda_bioc, eval = FALSE}
+mamba install -c conda-forge -c bioconda \
+  bioconductor-treesummarizedexperiment bioconductor-summarizedexperiment \
+  bioconductor-singlecellexperiment bioconductor-s4vectors
+```
+
+### Container
+
+A container with mikropml and all of its dependencies,
+including `Suggests` packages, is available in the
 [GitHub container registry](https://github.com/SchlossLab/mikropml/pkgs/container/mikropml).
 You can pull it with your preferred container engine such as
 docker, podman, or singularity/apptainer:
@@ -92,14 +127,19 @@ docker pull ghcr.io/schlosslab/mikropml:latest
 
 ```{r deps, echo = FALSE, message = FALSE, warning = FALSE}
 library(dplyr)
-description <- utils::packageDescription('mikropml',
-                                         fields = c('Imports', 'Suggests'))
-deps <- lapply(names(description),
-               function (x) {
-                 paste0('- ', x, ': ',
-                        description[[x]] %>%
-                          gsub("\n", " ", .))}
-               ) %>%
+description <- utils::packageDescription(
+  'mikropml',
+  fields = c('Imports', 'Suggests')
+)
+deps <- lapply(names(description), function(x) {
+  paste0(
+    '- ',
+    x,
+    ': ',
+    description[[x]] %>%
+      gsub("\n", " ", .)
+  )
+}) %>%
   unlist() %>%
   paste(., collapse = '\n')
 ```

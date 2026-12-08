@@ -103,6 +103,29 @@
 #'    perf_metric_diff is, the more important that feature is for
 #'    predicting the outcome.
 #'
+#' @section TreeSummarizedExperiment input:
+#'
+#' Support for `TreeSummarizedExperiment` input is optional and requires the
+#' Bioconductor packages `TreeSummarizedExperiment`, `SummarizedExperiment`,
+#' `SingleCellExperiment`, and `S4Vectors`, which are not installed with
+#' mikropml. Install them from R:
+#'
+#' ```r
+#' install.packages("BiocManager")
+#' BiocManager::install(c("TreeSummarizedExperiment", "SummarizedExperiment",
+#'   "SingleCellExperiment", "S4Vectors"))
+#' ```
+#'
+#' or from a terminal with conda/mamba:
+#'
+#' ```sh
+#' mamba install -c conda-forge -c bioconda \
+#'   bioconductor-treesummarizedexperiment \
+#'   bioconductor-summarizedexperiment \
+#'   bioconductor-singlecellexperiment \
+#'   bioconductor-s4vectors
+#' ```
+#'
 #' @section More details:
 #'
 #' For more details, please see
@@ -153,259 +176,201 @@
 #' )
 #' }
 #'
-#' @rdname run_ml
 #' @export
-methods::setGeneric("run_ml", signature = "dataset", function(dataset, ...) {
-  standardGeneric("run_ml")
-})
-
-#' @rdname run_ml
-#' @export
-#' @importFrom SummarizedExperiment assayNames assay colData
-#' @importFrom SingleCellExperiment altExpNames altExp
-methods::setMethod(
-  "run_ml",
-  signature = c(dataset = "TreeSummarizedExperiment"),
-  function(
-    dataset,
-    method,
-    outcome_colname,
-    assay.type = "counts",
-    col.var = NULL,
-    altexp = NULL,
-    ...
-  ) {
-    if (
-      !(is.null(altexp) ||
-        (is.character(altexp) &&
-          length(altexp) == 1L &&
-          altexp %in% altExpNames(dataset)))
-    ) {
-      stop(
-        "'altexp' must be NULL or specify alternative experiment from ",
-        "altExpNames(x).",
-        call. = FALSE
-      )
-    }
-    if (!is.null(altexp)) {
-      dataset <- altExp(dataset, altexp)
-    }
-    if (
-      !(is.character(assay.type) &&
-        length(assay.type) == 1L &&
-        assay.type %in% assayNames(dataset))
-    ) {
-      stop("'assay.type' must specify assay from assayNames(x).", call. = FALSE)
-    }
-    if (
-      !(is.character(outcome_colname) &&
-        length(outcome_colname) == 1L &&
-        outcome_colname %in% colnames(colData(dataset)))
-    ) {
-      stop(
-        "'outcome_colname' must specify column from colData(x).",
-        call. = FALSE
-      )
-    }
-    if (
-      !(is.null(col.var) ||
-        (is.character(col.var) && all(col.var %in% colnames(colData(dataset)))))
-    ) {
-      stop(
-        "'col.var' must be NULL or specify columns from colData(x).",
-        call. = FALSE
-      )
-    }
-    # Get assay and specified columns
-    mat <- assay(dataset, assay.type) |> t()
-    col <- colData(dataset)[, c(outcome_colname, col.var), drop = FALSE]
-    df <- cbind(mat, col) |> as.data.frame()
-    # Train model
-    res <- run_ml(
-      dataset = df,
+run_ml <- function(
+  dataset,
+  method,
+  outcome_colname = NULL,
+  hyperparameters = NULL,
+  find_feature_importance = FALSE,
+  calculate_performance = TRUE,
+  kfold = 5,
+  cv_times = 100,
+  cross_val = NULL,
+  training_frac = 0.8,
+  perf_metric_function = NULL,
+  perf_metric_name = NULL,
+  groups = NULL,
+  group_partitions = NULL,
+  corr_thresh = 1,
+  seed = NA,
+  assay.type = "counts",
+  col.var = NULL,
+  altexp = NULL,
+  ...
+) {
+  if (is_tse(dataset)) {
+    inp <- tse_to_df(dataset, outcome_colname, assay.type, col.var, altexp)
+    return(run_ml(
+      dataset = inp$df,
       method = method,
       outcome_colname = outcome_colname,
+      hyperparameters = hyperparameters,
+      find_feature_importance = find_feature_importance,
+      calculate_performance = calculate_performance,
+      kfold = kfold,
+      cv_times = cv_times,
+      cross_val = cross_val,
+      training_frac = training_frac,
+      perf_metric_function = perf_metric_function,
+      perf_metric_name = perf_metric_name,
+      groups = groups,
+      group_partitions = group_partitions,
+      corr_thresh = corr_thresh,
+      seed = seed,
       ...
-    )
-    return(res)
+    ))
   }
-)
-
-#' @rdname run_ml
-#' @export
-methods::setMethod(
-  "run_ml",
-  signature = c(dataset = "ANY"),
-  function(
+  check_all(
     dataset,
     method,
-    outcome_colname = NULL,
-    hyperparameters = NULL,
-    find_feature_importance = FALSE,
-    calculate_performance = TRUE,
-    kfold = 5,
-    cv_times = 100,
-    cross_val = NULL,
-    training_frac = 0.8,
-    perf_metric_function = NULL,
-    perf_metric_name = NULL,
-    groups = NULL,
-    group_partitions = NULL,
-    corr_thresh = 1,
-    seed = NA,
+    find_feature_importance,
+    kfold,
+    perf_metric_function,
+    perf_metric_name,
+    groups,
+    group_partitions,
+    corr_thresh,
+    seed,
+    hyperparameters
+  )
+  if (!is.na(seed)) {
+    set.seed(seed)
+  }
+
+  # `future.apply` is required for `find_feature_importance()`.
+  # check it here to adhere to the fail fast principle.
+  if (find_feature_importance) {
+    abort_packages_not_installed("future.apply")
+  }
+  # can't have categorical features for feature importance because have to find correlations
+  outcome_colname <- check_outcome_column(dataset, outcome_colname)
+  if (find_feature_importance) {
+    check_cat_feats(
+      dataset %>% dplyr::select(-tidyselect::all_of(outcome_colname))
+    )
+  }
+
+  dataset <- dataset %>%
+    randomize_feature_order(outcome_colname) %>%
+    # convert tibble to dataframe to silence warning from caret::train():
+    # "Warning: Setting row names on a tibble is deprecated.."
+    as.data.frame()
+
+  outcomes_vctr <- dataset %>% dplyr::pull(outcome_colname)
+
+  if (length(training_frac) == 1) {
+    check_training_frac(training_frac)
+    training_inds <- get_partition_indices(
+      outcomes_vctr,
+      training_frac = training_frac,
+      groups = groups,
+      group_partitions = group_partitions
+    )
+  } else {
+    training_inds <- training_frac
+    training_frac <- length(training_inds) / nrow(dataset)
+    message(
+      paste0(
+        "Using the custom training set indices provided by `training_frac`.
+      The fraction of data in the training set will be ",
+        round(training_frac, 2)
+      )
+    )
+  }
+  check_training_frac(training_frac)
+  check_training_indices(training_inds, dataset)
+
+  train_data <- dataset[training_inds, ]
+  test_data <- dataset[-training_inds, ]
+  # train_groups & test_groups will be NULL if groups is NULL
+  train_groups <- groups[training_inds]
+  test_groups <- groups[-training_inds]
+
+  if (is.null(hyperparameters)) {
+    hyperparameters <- get_hyperparams_list(dataset, method)
+  }
+  tune_grid <- get_tuning_grid(hyperparameters, method)
+
+  outcome_type <- get_outcome_type(outcomes_vctr)
+  class_probs <- outcome_type != "continuous"
+
+  if (is.null(perf_metric_function)) {
+    perf_metric_function <- get_perf_metric_fn(outcome_type)
+  }
+
+  if (is.null(perf_metric_name)) {
+    perf_metric_name <- get_perf_metric_name(outcome_type)
+  }
+
+  if (is.null(cross_val)) {
+    cross_val <- define_cv(
+      train_data,
+      outcome_colname,
+      hyperparameters,
+      perf_metric_function,
+      class_probs,
+      kfold = kfold,
+      cv_times = cv_times,
+      groups = train_groups,
+      group_partitions = group_partitions
+    )
+  }
+
+  message("Training the model...")
+  trained_model_caret <- train_model(
+    train_data = train_data,
+    outcome_colname = outcome_colname,
+    method = method,
+    cv = cross_val,
+    perf_metric_name = perf_metric_name,
+    tune_grid = tune_grid,
     ...
-  ) {
-    check_all(
-      dataset,
-      method,
-      find_feature_importance,
-      kfold,
+  )
+  message("Training complete.")
+  if (!is.na(seed)) {
+    set.seed(seed)
+  }
+
+  if (calculate_performance) {
+    performance_tbl <- get_performance_tbl(
+      trained_model_caret,
+      test_data,
+      outcome_colname,
       perf_metric_function,
       perf_metric_name,
-      groups,
-      group_partitions,
-      corr_thresh,
-      seed,
-      hyperparameters
+      class_probs,
+      method,
+      seed
     )
-    if (!is.na(seed)) {
-      set.seed(seed)
-    }
-
-    # `future.apply` is required for `find_feature_importance()`.
-    # check it here to adhere to the fail fast principle.
-    if (find_feature_importance) {
-      abort_packages_not_installed("future.apply")
-    }
-    # can't have categorical features for feature importance because have to find correlations
-    outcome_colname <- check_outcome_column(dataset, outcome_colname)
-    if (find_feature_importance) {
-      check_cat_feats(
-        dataset %>% dplyr::select(-tidyselect::all_of(outcome_colname))
-      )
-    }
-
-    dataset <- dataset %>%
-      randomize_feature_order(outcome_colname) %>%
-      # convert tibble to dataframe to silence warning from caret::train():
-      # "Warning: Setting row names on a tibble is deprecated.."
-      as.data.frame()
-
-    outcomes_vctr <- dataset %>% dplyr::pull(outcome_colname)
-
-    if (length(training_frac) == 1) {
-      check_training_frac(training_frac)
-      training_inds <- get_partition_indices(
-        outcomes_vctr,
-        training_frac = training_frac,
-        groups = groups,
-        group_partitions = group_partitions
-      )
-    } else {
-      training_inds <- training_frac
-      training_frac <- length(training_inds) / nrow(dataset)
-      message(
-        paste0(
-          "Using the custom training set indices provided by `training_frac`.
-      The fraction of data in the training set will be ",
-          round(training_frac, 2)
-        )
-      )
-    }
-    check_training_frac(training_frac)
-    check_training_indices(training_inds, dataset)
-
-    train_data <- dataset[training_inds, ]
-    test_data <- dataset[-training_inds, ]
-    # train_groups & test_groups will be NULL if groups is NULL
-    train_groups <- groups[training_inds]
-    test_groups <- groups[-training_inds]
-
-    if (is.null(hyperparameters)) {
-      hyperparameters <- get_hyperparams_list(dataset, method)
-    }
-    tune_grid <- get_tuning_grid(hyperparameters, method)
-
-    outcome_type <- get_outcome_type(outcomes_vctr)
-    class_probs <- outcome_type != "continuous"
-
-    if (is.null(perf_metric_function)) {
-      perf_metric_function <- get_perf_metric_fn(outcome_type)
-    }
-
-    if (is.null(perf_metric_name)) {
-      perf_metric_name <- get_perf_metric_name(outcome_type)
-    }
-
-    if (is.null(cross_val)) {
-      cross_val <- define_cv(
-        train_data,
-        outcome_colname,
-        hyperparameters,
-        perf_metric_function,
-        class_probs,
-        kfold = kfold,
-        cv_times = cv_times,
-        groups = train_groups,
-        group_partitions = group_partitions
-      )
-    }
-
-    message("Training the model...")
-    trained_model_caret <- train_model(
-      train_data = train_data,
-      outcome_colname = outcome_colname,
-      method = method,
-      cv = cross_val,
-      perf_metric_name = perf_metric_name,
-      tune_grid = tune_grid,
-      ...
-    )
-    message("Training complete.")
-    if (!is.na(seed)) {
-      set.seed(seed)
-    }
-
-    if (calculate_performance) {
-      performance_tbl <- get_performance_tbl(
-        trained_model_caret,
-        test_data,
-        outcome_colname,
-        perf_metric_function,
-        perf_metric_name,
-        class_probs,
-        method,
-        seed
-      )
-    } else {
-      performance_tbl <- "Skipped calculating performance"
-    }
-
-    if (find_feature_importance) {
-      message("Finding feature importance...")
-      feature_importance_tbl <- get_feature_importance(
-        trained_model_caret,
-        test_data,
-        outcome_colname,
-        perf_metric_function,
-        perf_metric_name,
-        class_probs,
-        method,
-        seed,
-        corr_thresh
-      )
-      message("Feature importance complete.")
-    } else {
-      feature_importance_tbl <- "Skipped feature importance"
-    }
-
-    return(
-      list(
-        trained_model = trained_model_caret,
-        test_data = test_data,
-        performance = performance_tbl,
-        feature_importance = feature_importance_tbl
-      )
-    )
+  } else {
+    performance_tbl <- "Skipped calculating performance"
   }
-)
+
+  if (find_feature_importance) {
+    message("Finding feature importance...")
+    feature_importance_tbl <- get_feature_importance(
+      trained_model_caret,
+      test_data,
+      outcome_colname,
+      perf_metric_function,
+      perf_metric_name,
+      class_probs,
+      method,
+      seed,
+      corr_thresh
+    )
+    message("Feature importance complete.")
+  } else {
+    feature_importance_tbl <- "Skipped feature importance"
+  }
+
+  return(
+    list(
+      trained_model = trained_model_caret,
+      test_data = test_data,
+      performance = performance_tbl,
+      feature_importance = feature_importance_tbl
+    )
+  )
+}

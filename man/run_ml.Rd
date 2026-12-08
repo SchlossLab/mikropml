@@ -2,23 +2,9 @@
 % Please edit documentation in R/run_ml.R
 \name{run_ml}
 \alias{run_ml}
-\alias{run_ml,TreeSummarizedExperiment-method}
-\alias{run_ml,ANY-method}
 \title{Run the machine learning pipeline}
 \usage{
-run_ml(dataset, ...)
-
-\S4method{run_ml}{TreeSummarizedExperiment}(
-  dataset,
-  method,
-  outcome_colname,
-  assay.type = "counts",
-  col.var = NULL,
-  altexp = NULL,
-  ...
-)
-
-\S4method{run_ml}{ANY}(
+run_ml(
   dataset,
   method,
   outcome_colname = NULL,
@@ -35,6 +21,9 @@ run_ml(dataset, ...)
   group_partitions = NULL,
   corr_thresh = 1,
   seed = NA,
+  assay.type = "counts",
+  col.var = NULL,
+  altexp = NULL,
   ...
 )
 }
@@ -42,10 +31,6 @@ run_ml(dataset, ...)
 \item{dataset}{Data frame with an outcome variable and other columns as
 features. Alternatively, the input can be in \code{TreeSummarizedExperiment}
 format.}
-
-\item{...}{All additional arguments are passed on to \code{caret::train()}, such
-as case weights via the \code{weights} argument or \code{ntree} for \code{rf} models. See
-the \code{caret::train()} docs for more details.}
 
 \item{method}{ML method. Options: \code{c("glmnet", "rf", "rpart2", "svmRadial", "xgbTree")}.
 \itemize{
@@ -58,17 +43,6 @@ the \code{caret::train()} docs for more details.}
 
 \item{outcome_colname}{Column name as a string of the outcome variable
 (default \code{NULL}; the first column will be chosen automatically).}
-
-\item{assay.type}{The name of assay from \code{dataset} when the object is in
-\code{TreeSummarizedExperiment} format. This assay is used as an input.}
-
-\item{col.var}{The name of sample matdata variables from \code{colData} slot of
-\code{dataset} when the object is in \code{TreeSummarizedExperiment} format. These
-variables are used as predictors.}
-
-\item{altexp}{The name of alternative experiment (\code{altExp}) from \code{dataset}
-when the object is in \code{TreeSummarizedExperiment} format. This can be used
-to select an experiment for the input.}
 
 \item{hyperparameters}{Dataframe of hyperparameters (default \code{NULL}; sensible
 defaults will be chosen automatically).}
@@ -130,6 +104,21 @@ to \code{corr_thresh} (range \code{0} to \code{1}; default: \code{1}).}
 
 \item{seed}{Random seed (default: \code{NA}). Your results will only be
 reproducible if you set a seed.}
+
+\item{assay.type}{The name of assay from \code{dataset} when the object is in
+\code{TreeSummarizedExperiment} format. This assay is used as an input.}
+
+\item{col.var}{The name of sample matdata variables from \code{colData} slot of
+\code{dataset} when the object is in \code{TreeSummarizedExperiment} format. These
+variables are used as predictors.}
+
+\item{altexp}{The name of alternative experiment (\code{altExp}) from \code{dataset}
+when the object is in \code{TreeSummarizedExperiment} format. This can be used
+to select an experiment for the input.}
+
+\item{...}{All additional arguments are passed on to \code{caret::train()}, such
+as case weights via the \code{weights} argument or \code{ntree} for \code{rf} models. See
+the \code{caret::train()} docs for more details.}
 }
 \value{
 Named list with results:
@@ -165,6 +154,29 @@ Required inputs are a data frame (must contain an outcome variable and all
 other columns as features) and the ML method.
 See \code{vignette('introduction')} for more details.
 }
+\section{TreeSummarizedExperiment input}{
+
+
+Support for \code{TreeSummarizedExperiment} input is optional and requires the
+Bioconductor packages \code{TreeSummarizedExperiment}, \code{SummarizedExperiment},
+\code{SingleCellExperiment}, and \code{S4Vectors}, which are not installed with
+mikropml. Install them from R:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{install.packages("BiocManager")
+BiocManager::install(c("TreeSummarizedExperiment", "SummarizedExperiment",
+  "SingleCellExperiment", "S4Vectors"))
+}\if{html}{\out{</div>}}
+
+or from a terminal with conda/mamba:
+
+\if{html}{\out{<div class="sourceCode sh">}}\preformatted{mamba install -c conda-forge -c bioconda \\
+  bioconductor-treesummarizedexperiment \\
+  bioconductor-summarizedexperiment \\
+  bioconductor-singlecellexperiment \\
+  bioconductor-s4vectors
+}\if{html}{\out{</div>}}
+}
+
 \section{More details}{
 
 
