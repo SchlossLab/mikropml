@@ -16,7 +16,7 @@ instructions.
   arguments, different default behavior), bump the major version.
 
 1.  Edit the version in the `DESCRIPTION` file.
-2.  Change the development header to the new version \>
+2.  In `NEWS.md`, change the development header to the new version \>
     `# mikropml development version` –\> `# mikropml X.Y.Z` (where
     `X.Y.Z` is the semver you chose in step 1)
 3.  Run `devtools::check(remote = TRUE, manual = TRUE)`.

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">mikropml</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.7.1.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.7.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,9 +40,21 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/SchlossLab/mikropml/blob/v1.7.2/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/SchlossLab/mikropml/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.7.2" id="mikropml-172">mikropml 1.7.2<a class="anchor" aria-label="anchor" href="#mikropml-172"></a></h2><p class="text-muted">CRAN release: 2026-12-08</p>
+<ul><li>
+<code>caret</code> &gt;= 7.1.0 is now required. (<a href="https://github.com/SchlossLab/mikropml/issues/373" class="external-link">#373</a>, <a href="https://github.com/topepo" class="external-link">@topepo</a>)
+<ul><li>
+<code>caret</code> now computes performance metrics with yardstick. <code>prAUC</code> values are now higher because the precision-recall curve starts at recall 0. Other changes: <code>logLoss</code> for models with hard 0/1 probabilities, multiclass <code>Mean_F1</code> and <code>Mean_Precision</code> (previously <code>NA</code> when a class had no predictions), and some feature importance p-values.</li>
+<li>Due to the <code>caret</code> upgrade, <code>xgboost</code> &gt;= 3.0.0 is now supported and required. (<a href="https://github.com/SchlossLab/mikropml/issues/376" class="external-link">#376</a>, <a href="https://github.com/kelly-sovacool" class="external-link">@kelly-sovacool</a>)</li>
+<li>See the <code>caret</code> changelog for more details: <a href="https://github.com/topepo/caret/blob/main/NEWS.md#changes-in-version-71-0" class="external-link uri">https://github.com/topepo/caret/blob/main/NEWS.md#changes-in-version-71-0</a>.</li>
+</ul></li>
+<li>
+<code>yardstick</code> &gt;= 1.5.0 is now required for consistent multiclass performance metrics across platforms. Undefined class-level positive predictive values are now excluded from macro averages. (<a href="https://github.com/SchlossLab/mikropml/issues/376" class="external-link">#376</a>, <a href="https://github.com/kelly-sovacool" class="external-link">@kelly-sovacool</a>)</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.7.1" id="mikropml-171">mikropml 1.7.1<a class="anchor" aria-label="anchor" href="#mikropml-171"></a></h2><p class="text-muted">CRAN release: 2026-08-28</p>
 <ul><li>Allow <code>training_frac</code> equal to 1… really this time! (<a href="https://github.com/SchlossLab/mikropml/issues/360" class="external-link">#360</a>, <a href="https://github.com/pschloss" class="external-link">@pschloss</a>)</li>
