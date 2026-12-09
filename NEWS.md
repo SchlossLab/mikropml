@@ -1,5 +1,8 @@
 # development version
 
+- Bioconductor packages (`TreeSummarizedExperiment`, `SummarizedExperiment`, `SingleCellExperiment`, `S4Vectors`) are now optional (`Suggests`) rather than required (`Imports`), so mikropml can be installed from conda-forge. (#377)
+  - `run_ml()` and `preprocess_data()` are now ordinary functions instead of S4 generics.
+
 # mikropml 1.7.2
 
 - `caret` >= 7.1.0 is now required. (#373, @topepo)

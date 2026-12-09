@@ -1169,6 +1169,10 @@ test_that("preprocess_data replaces spaces in outcome column values (class label
 })
 
 test_that("preprocess_data works with TreeSE", {
+  skip_if_not_installed("TreeSummarizedExperiment")
+  skip_if_not_installed("SummarizedExperiment")
+  skip_if_not_installed("SingleCellExperiment")
+  skip_if_not_installed("S4Vectors")
   library(TreeSummarizedExperiment)
   tse <- makeTSE(nrow = 100, ncol = 50)
   assayNames(tse) <- "my_assay"
