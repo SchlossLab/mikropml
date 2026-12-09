@@ -1,5 +1,7 @@
 # development version
 
+# mikropml 1.7.2
+
 - `caret` >= 7.1.0 is now required. (#373, @topepo)
   - `caret` now computes performance metrics with yardstick. `prAUC` values are now higher because the precision-recall curve starts at recall 0. Other changes: `logLoss` for models with hard 0/1 probabilities, multiclass `Mean_F1` and `Mean_Precision` (previously `NA` when a class had no predictions), and some feature importance p-values.
   - Due to the `caret` upgrade, `xgboost` >= 3.0.0 is now supported and required. (#376, @kelly-sovacool)
