@@ -1,5 +1,7 @@
 # development version
 
+- Fix container builds with recent `BH` versions by installing the upstream `BiocParallel` fix pending its availability from Bioconductor.
+
 # mikropml 1.7.2
 
 - `caret` >= 7.1.0 is now required. (#373, @topepo)
